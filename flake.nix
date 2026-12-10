@@ -17,15 +17,15 @@
       # The release the default package installs. Each hash is the SRI form of the asset's line in
       # that release's SHA256SUMS.
       release = {
-        version = "0.7.0";
+        version = "0.8.0";
         assets = {
           x86_64-linux = {
             target = "x86_64-unknown-linux-gnu";
-            hash = "sha256-2iBsyLSaW3OMzbz7yaMl/78wIHBE2LQgq80ozi3RS+E=";
+            hash = "sha256-2XmyNz6ewVAaNH1+loduLNd59LwZ0WQx62Zj1kLlWjM=";
           };
           aarch64-linux = {
             target = "aarch64-unknown-linux-gnu";
-            hash = "sha256-kEMLX0ReTwf8JNCxRSwZ+B8oHjP7fxPVYah3I9myC2k=";
+            hash = "sha256-A7y6DtJXkIX8wQVWHO/nlCgh/mfui5ws1QFWc+BMgmg=";
           };
         };
       };
