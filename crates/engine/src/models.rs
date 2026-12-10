@@ -18,6 +18,7 @@ pub const ARCHITECTURES: &[&str] = &[
     "canary",
     "canary_qwen",
     "cohere_asr",
+    "cohere_v2",
     "funasr_nano",
     "gigaam",
     "granite_speech",
@@ -95,7 +96,8 @@ impl ModelId {
 pub enum Offer {
     No,
     Yes,
-    /// Offered first, and chosen until the user picks another.
+    /// Offered first, and chosen until the user picks another, unless a model for the system's
+    /// language goes ahead of it.
     Recommended,
 }
 
@@ -107,6 +109,9 @@ pub struct Suggested {
     pub maker: &'static str,
     pub gpu: Offer,
     pub cpu: Offer,
+    /// The system languages, as ISO 639 codes, for which the setup recommends this model ahead
+    /// of the one marked [`Offer::Recommended`].
+    pub languages: &'static [&'static str],
     /// The download's size, which is about the memory the weights take once loaded. Zero for
     /// the models the setup does not offer.
     pub bytes: u64,
@@ -128,6 +133,7 @@ pub const SUGGESTED: &[Suggested] = &[
         maker: "Moondream",
         gpu: Offer::Recommended,
         cpu: Offer::No,
+        languages: &[],
         bytes: 1_256_724_448,
     },
     Suggested {
@@ -136,6 +142,7 @@ pub const SUGGESTED: &[Suggested] = &[
         maker: "Moondream",
         gpu: Offer::No,
         cpu: Offer::Recommended,
+        languages: &[],
         bytes: 740_363_168,
     },
     Suggested {
@@ -144,15 +151,42 @@ pub const SUGGESTED: &[Suggested] = &[
         maker: "OpenAI",
         gpu: Offer::Yes,
         cpu: Offer::No,
+        languages: &[],
         bytes: 886_381_728,
+    },
+    Suggested {
+        id: "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf/gigaam-multilingual-v2-e2e-rnnt-Q8_0.gguf",
+        name: "GigaAM Multilingual v2",
+        maker: "Sber",
+        gpu: Offer::Yes,
+        cpu: Offer::Yes,
+        // Russian, where it keeps English terms in Latin letters and spells them right far more
+        // often than Parakeet Ultra, and the languages around it that Parakeet Ultra does not
+        // know.
+        languages: &[
+            "ru", "be", "kk", "ky", "uz", "tk", "tg", "az", "hy", "ka", "ba", "tt",
+        ],
+        bytes: 827_548_800,
+    },
+    Suggested {
+        id: "handy-computer/gigaam-v4-e2e-rnnt-gguf/gigaam-v4-e2e-rnnt-Q8_0.gguf",
+        name: "GigaAM v4",
+        maker: "Sber",
+        gpu: Offer::No,
+        // Lighter and quicker than Multilingual v2 for Russian and English, which matters on a
+        // processor slower than a desktop's.
+        cpu: Offer::Yes,
+        languages: &[],
+        bytes: 255_076_352,
     },
     Suggested {
         id: "handy-computer/gigaam-v3-e2e-ctc-gguf/gigaam-v3-e2e-ctc-Q8_0.gguf",
         name: "GigaAM v3",
         maker: "Sber",
-        gpu: Offer::Yes,
-        cpu: Offer::Yes,
-        bytes: 272_151_136,
+        gpu: Offer::No,
+        cpu: Offer::No,
+        languages: &[],
+        bytes: 0,
     },
     Suggested {
         id: tokativ_config::DEFAULT_MODEL,
@@ -160,6 +194,7 @@ pub const SUGGESTED: &[Suggested] = &[
         maker: "NVIDIA",
         gpu: Offer::No,
         cpu: Offer::No,
+        languages: &[],
         bytes: 0,
     },
     Suggested {
@@ -168,20 +203,50 @@ pub const SUGGESTED: &[Suggested] = &[
         maker: "NVIDIA",
         gpu: Offer::No,
         cpu: Offer::No,
+        languages: &[],
         bytes: 0,
     },
 ];
 
-/// The models the setup offers for a graphics card or the processor, the recommended one
-/// first.
-pub fn offered(gpu: bool) -> impl Iterator<Item = &'static Suggested> {
-    let recommended = SUGGESTED
+/// The model the setup recommends for a graphics card or the processor: the one for `language`,
+/// the system's, when there is one, and the one marked [`Offer::Recommended`] otherwise.
+pub fn recommended(gpu: bool, language: Option<&str>) -> Option<&'static Suggested> {
+    let offered = SUGGESTED
         .iter()
-        .filter(move |suggested| suggested.offer(gpu) == Offer::Recommended);
-    let others = SUGGESTED
-        .iter()
-        .filter(move |suggested| suggested.offer(gpu) == Offer::Yes);
-    recommended.chain(others)
+        .filter(move |suggested| suggested.offer(gpu) != Offer::No);
+    let speaks = |suggested: &&Suggested| {
+        language.is_some_and(|language| suggested.languages.contains(&language))
+    };
+    offered.clone().find(speaks).or_else(|| {
+        offered
+            .clone()
+            .find(|suggested| suggested.offer(gpu) == Offer::Recommended)
+    })
+}
+
+/// The models the setup offers for a graphics card or the processor, the one it recommends for
+/// `language`, the system's, first.
+pub fn offered(gpu: bool, language: Option<&str>) -> impl Iterator<Item = &'static Suggested> {
+    let first = recommended(gpu, language);
+    let others = SUGGESTED.iter().filter(move |suggested| {
+        suggested.offer(gpu) != Offer::No && first.is_none_or(|first| first.id != suggested.id)
+    });
+    first.into_iter().chain(others)
+}
+
+/// The language the system speaks to the user, as an ISO 639 code such as `ru`.
+pub fn system_language() -> Option<String> {
+    language(&sys_locale::get_locale()?)
+}
+
+/// The language of a locale, written either the POSIX way, `ru_RU.UTF-8`, or as a BCP 47 tag,
+/// `ru-RU`.
+fn language(locale: &str) -> Option<String> {
+    let code = locale
+        .split(['-', '_', '.', '@'])
+        .next()?
+        .to_ascii_lowercase();
+    (!code.is_empty()).then_some(code)
 }
 
 /// The suggested entry for a model, if it is one.
@@ -334,7 +399,7 @@ pub fn download(id: &ModelId, progress: &dyn Fn(u64, u64), cancel: &AtomicBool) 
     }
     out.flush()?;
     drop(out);
-    let hash = format!("{:x}", hasher.finalize());
+    let hash = hex(&hasher.finalize());
     if remote
         .sha256
         .as_deref()
@@ -565,6 +630,11 @@ fn quantization(file: &str) -> Option<&str> {
     (upper && quant.chars().any(|c| c.is_ascii_digit())).then_some(quant)
 }
 
+/// A SHA-256 digest as lowercase hex, the way Hugging Face lists it.
+fn hex(digest: &[u8]) -> String {
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -586,27 +656,59 @@ mod tests {
 
     #[test]
     fn each_device_gets_parakeet_ultra_first() {
-        let first = |gpu| offered(gpu).next().map(|suggested| suggested.id);
-        assert_eq!(
-            first(true),
-            Some("handy-computer/parakeet-ultra-gguf/parakeet-ultra-F16.gguf")
-        );
-        assert_eq!(
-            first(false),
-            Some("handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf")
-        );
+        let first = |gpu, language| offered(gpu, language).next().map(|suggested| suggested.id);
+        for language in [None, Some("en"), Some("de"), Some("uk")] {
+            assert_eq!(
+                first(true, language),
+                Some("handy-computer/parakeet-ultra-gguf/parakeet-ultra-F16.gguf")
+            );
+            assert_eq!(
+                first(false, language),
+                Some("handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf")
+            );
+        }
         for gpu in [true, false] {
             assert_eq!(
-                offered(gpu)
+                offered(gpu, None)
                     .filter(|suggested| suggested.offer(gpu) == Offer::Recommended)
                     .count(),
                 1
             );
-            for suggested in offered(gpu) {
+            for suggested in offered(gpu, None) {
                 assert!(ModelId::parse(suggested.id).is_some(), "{}", suggested.id);
                 assert!(suggested.bytes > 0, "{}", suggested.id);
             }
         }
+    }
+
+    #[test]
+    fn russian_and_its_neighbours_get_gigaam_multilingual_first() {
+        let multilingual = "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf/\
+                            gigaam-multilingual-v2-e2e-rnnt-Q8_0.gguf";
+        for gpu in [true, false] {
+            for language in ["ru", "kk", "be"] {
+                let ids: Vec<_> = offered(gpu, Some(language))
+                    .map(|suggested| suggested.id)
+                    .collect();
+                assert_eq!(ids[0], multilingual, "{language}");
+                assert_eq!(ids, {
+                    let mut ids: Vec<_> =
+                        offered(gpu, None).map(|suggested| suggested.id).collect();
+                    ids.retain(|id| *id != multilingual);
+                    ids.insert(0, multilingual);
+                    ids
+                });
+            }
+        }
+    }
+
+    #[test]
+    fn languages_of_locales() {
+        assert_eq!(language("ru-RU").as_deref(), Some("ru"));
+        assert_eq!(language("ru_RU.UTF-8").as_deref(), Some("ru"));
+        assert_eq!(language("uz_UZ@cyrillic").as_deref(), Some("uz"));
+        assert_eq!(language("EN").as_deref(), Some("en"));
+        assert_eq!(language(""), None);
     }
 
     #[test]

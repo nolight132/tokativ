@@ -45,7 +45,7 @@ jobs:
             sdk_platform: warm
             sdk_arch: ARM64
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: name the artifact
         id: meta
@@ -111,6 +111,11 @@ jobs:
           if (!$visualStudio) { throw 'Visual Studio not found' }
           Import-Module "$visualStudio\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
           Enter-VsDevShell -VsInstallPath $visualStudio -SkipAutomaticLocation -DevCmdArguments "-arch=$env:MSVC_ARCH -host_arch=$env:MSVC_ARCH"
+          # Visual Studio's STL can require a newer Clang than the LLVM installed beside it, as
+          # Visual Studio 2026 does on windows-2025, so its own Clang is named by its full path. A
+          # bare name lets the CMake run that builds ggml's shader generator find the other one.
+          $clang = Join-Path $visualStudio "VC\Tools\Llvm\$(if ($env:MSVC_ARCH -eq 'arm64') { 'ARM64' } else { 'x64' })\bin\clang-cl.exe"
+          if (!(Test-Path $clang)) { $clang = (Get-Command clang-cl).Source }
           foreach ($name in @('PATH', 'INCLUDE', 'LIB', 'LIBPATH', 'VCINSTALLDIR', 'VCToolsInstallDir', 'VSINSTALLDIR', 'WindowsSdkDir', 'WindowsSDKVersion', 'WindowsSdkVerBinPath', 'UniversalCRTSdkDir', 'UCRTVersion', 'VSCMD_ARG_TGT_ARCH', 'VSCMD_ARG_HOST_ARCH')) {
             $value = [Environment]::GetEnvironmentVariable($name)
             if ($value) { "$name=$value" >> $env:GITHUB_ENV }
@@ -128,14 +133,15 @@ jobs:
           "$sdk\Bin" >> $env:GITHUB_PATH
           # clang-cl permits an ARM baseline; MSVC's ggml ARM build requires host CPU probing.
           "CMAKE_GENERATOR=Ninja" >> $env:GITHUB_ENV
-          "CC=clang-cl" >> $env:GITHUB_ENV
-          "CXX=clang-cl" >> $env:GITHUB_ENV
+          "CC=$clang" >> $env:GITHUB_ENV
+          "CXX=$clang" >> $env:GITHUB_ENV
           "AWS_LC_SYS_PREBUILT_NASM=1" >> $env:GITHUB_ENV
           "RUSTFLAGS=-C target-feature=+crt-static" >> $env:GITHUB_ENV
           # CMake's runtime property otherwise adds /MD after cmake-rs's /MT.
           # CMAKE_ARGS is also included in rust-cache's environment key.
           "CMAKE_ARGS=-DGGML_NATIVE=OFF -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded" >> $env:GITHUB_ENV
           Get-Command clang-cl, ninja, cmake
+          & $clang --version
           $fxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" |
             Sort-Object FullName -Descending | Select-Object -First 1
           if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
@@ -286,7 +292,7 @@ jobs:
           if ($process.ExitCode -ne 0) { throw 'Uninstalling the test installation failed' }
           if (Test-Path "$installed\tokativ.exe") { throw 'Uninstall left the executable behind' }
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.target }}
           path: dist/*
@@ -299,9 +305,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: dist
@@ -338,7 +344,7 @@ jobs:
           test -s notes.md
           test "$(find dist -maxdepth 1 -name 'tokativ-*' ! -name '*licenses*' | wc -l)" -eq 8
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
           body_path: notes.md

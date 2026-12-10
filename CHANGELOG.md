@@ -7,6 +7,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Models built on transcribe.cpp 0.6: GigaAM v4 and GigaAM Multilingual v2 from Sber, and
+  Cohere Transcribe 2.0, which the model search now finds.
+
+### Changed
+
+- The setup offers GigaAM Multilingual v2 in place of GigaAM v3, and recommends it over
+  Parakeet Ultra when the system speaks Russian, Belarusian, Tatar, Bashkir or a language of
+  Central Asia or the Caucasus. In Russian speech it keeps English terms in Latin letters and
+  spells them right far more often than Parakeet Ultra. On the processor the setup also offers
+  GigaAM v4, lighter and quicker for Russian and English alone.
+- Group names in the settings follow Sonora's current style, in ordinary case.
+
 ## [0.7.0] - 2026-11-19
 
 ### Added

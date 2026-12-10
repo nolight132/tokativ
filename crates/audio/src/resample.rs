@@ -1,7 +1,8 @@
 //! Converts mono audio at the device rate to the 16 kHz the VAD and the engines take.
 
 use anyhow::{Context as _, Result};
-use rubato::{FftFixedIn, Resampler as _};
+use rubato::audioadapter_buffers::direct::InterleavedSlice;
+use rubato::{Fft, FixedSync, Resampler as _, WindowFunction};
 
 use crate::RATE;
 
@@ -10,7 +11,7 @@ const CHUNK: usize = 1024;
 /// A streaming resampler. Input arrives in buffers of any length and output comes out in
 /// whatever lengths the FFT blocks give, with a delay of about one block.
 pub(crate) struct Resampler {
-    inner: Option<FftFixedIn<f32>>,
+    inner: Option<Fft<f32>>,
     pending: Vec<f32>,
 }
 
@@ -19,8 +20,16 @@ impl Resampler {
         let inner = match from == RATE {
             true => None,
             false => Some(
-                FftFixedIn::new(from as usize, RATE as usize, CHUNK, 2, 1)
-                    .context("building the resampler")?,
+                Fft::new_custom(
+                    from as usize,
+                    RATE as usize,
+                    CHUNK,
+                    2,
+                    1,
+                    WindowFunction::BlackmanHarris2,
+                    FixedSync::Input,
+                )
+                .context("building the resampler")?,
             ),
         };
         Ok(Self {
@@ -42,10 +51,7 @@ impl Resampler {
             if self.pending.len() - start < needed {
                 break;
             }
-            match inner.process(&[&self.pending[start..start + needed]], None) {
-                Ok(mut channels) => output.append(&mut channels[0]),
-                Err(error) => log::warn!("resample: {error}"),
-            }
+            process(inner, &self.pending[start..start + needed], output);
             start += needed;
         }
         self.pending.drain(..start);
@@ -56,10 +62,24 @@ impl Resampler {
         let Some(inner) = &mut self.inner else {
             return;
         };
-        let pending = std::mem::take(&mut self.pending);
-        match inner.process_partial(Some(&[pending.as_slice()]), None) {
-            Ok(mut channels) => output.append(&mut channels[0]),
-            Err(error) => log::warn!("resample: {error}"),
+        let mut last = std::mem::take(&mut self.pending);
+        last.resize(inner.input_frames_next(), 0.0);
+        process(inner, &last, output);
+    }
+}
+
+/// Resamples one block of exactly the length the resampler asks for and appends the result.
+fn process(inner: &mut Fft<f32>, block: &[f32], output: &mut Vec<f32>) {
+    let start = output.len();
+    let frames = inner.output_frames_next();
+    output.resize(start + frames, 0.0);
+    let input = InterleavedSlice::new(block, 1, block.len()).expect("mono input is whole frames");
+    let mut out = InterleavedSlice::new_mut(&mut output[start..], 1, frames).expect("sized to fit");
+    match inner.process_into_buffer(&input, &mut out, None) {
+        Ok((_, written)) => output.truncate(start + written),
+        Err(error) => {
+            log::warn!("resample: {error}");
+            output.truncate(start);
         }
     }
 }

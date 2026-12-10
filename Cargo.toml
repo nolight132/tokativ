@@ -17,16 +17,16 @@ tokativ-ui = { path = "crates/ui" }
 tokativ-updater = { path = "crates/updater" }
 
 anyhow = "1.0"
-dirs = "6.0"
+dirs = "7.0"
 env_logger = "0.11"
 log = "0.4"
 serde = { version = "1.0", features = ["derive"] }
-toml = "0.9"
+toml = "1.2"
 # PulseAudio host for a list of the sound server's real sources. handy-cpal is cpal 0.18.2 with the
 # one-line record stream fix from RustAudio/cpal#1387, which plain 0.18.2 lacks.
 cpal = { package = "handy-cpal", version = "0.18.2", features = ["pulseaudio"] }
-rtrb = "0.3"
-rubato = "0.16"
+rtrb = "0.4"
+rubato = "5.1"
 rustfft = "6.4"
 rustix = { version = "1", features = ["event", "fs"] }
 serde_json = "1.0"
@@ -39,20 +39,22 @@ wayland-protocols-plasma = { version = "0.3", features = ["client"] }
 wl-clipboard-rs = "0.9"
 futures = "0.3"
 hound = "3.5"
-gpui = { git = "https://github.com/sonorahq/gpui", rev = "b5b49cc0dfdfd5c0f7c921c3d8bbd42cf3cae8d1" }
-gpui_platform = { git = "https://github.com/sonorahq/gpui", rev = "b5b49cc0dfdfd5c0f7c921c3d8bbd42cf3cae8d1", features = [
+gpui = { git = "https://github.com/sonorahq/gpui", rev = "e4c177e1188c38c07c0736058cca2a87769c10d4" }
+gpui_platform = { git = "https://github.com/sonorahq/gpui", rev = "e4c177e1188c38c07c0736058cca2a87769c10d4", features = [
   "font-kit",
   "wayland",
 ] }
-icons = { git = "https://github.com/sonorahq/sonora", rev = "71b58c80" }
-ui = { git = "https://github.com/sonorahq/sonora", rev = "71b58c80" }
+icons = { git = "https://github.com/sonorahq/sonora", rev = "0cd044d1" }
+ui = { git = "https://github.com/sonorahq/sonora", rev = "0cd044d1" }
 regex = "1.12"
 # Model cards from Hugging Face, drawn in the model search.
 pulldown-cmark = { version = "0.13", default-features = false }
 whatlang = "0.18"
+# The system's language, which picks the model the setup recommends. gpui already builds it.
+sys-locale = "0.3"
 unicode-segmentation = "1.13"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "query", "rustls"] }
-sha2 = "0.10"
+sha2 = "0.11"
 semver = "1"
 tempfile = "3"
 flate2 = "1"
@@ -60,14 +62,14 @@ tar = "0.4"
 libc = "0.2"
 # GGUF speech models through ggml. Each crate that uses it picks the graphics backend for its
 # platform: Metal on macOS, Vulkan everywhere else.
-transcribe-cpp = { version = "0.4", default-features = false }
+transcribe-cpp = { version = "0.6", default-features = false }
 clap = { version = "4.5", features = ["derive"] }
 ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
-notify = "8.2"
+notify = "9.0"
 # KDE's D-Bus services on Plasma.
 zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 # Rasterizes the tray icon. gpui already builds this version.
-resvg = { version = "0.46", default-features = false }
+resvg = { version = "0.50", default-features = false }
 # Typing, the clipboard, global hotkeys and the tray on macOS and Windows, where the Wayland
 # protocols and the StatusNotifierItem tray do not exist.
 arboard = "3.7"

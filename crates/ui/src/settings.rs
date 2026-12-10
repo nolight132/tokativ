@@ -16,9 +16,9 @@ use gpui::{
 use tokativ_config::{Backend, Bars, Capitals, Config, KeyMode, Periods, PillEdge, Processor};
 use tokativ_engine::{Hardware, ModelId};
 use ui::{
-    ActiveTheme as _, Button, Entrance, Glide, Input, Menu, MenuItem, Perch, Picker, Popovers,
-    Radio, Scrollbar, Scroller, Scrubber, ScrubberState, Separator, Switch, TabBar, Text,
-    Tipped as _, Vacancy, eyebrow, veiled,
+    ActiveTheme as _, Button, Entrance, Glide, Input, Label, Menu, MenuItem, Perch, Picker,
+    Popovers, Radio, Scrollbar, Scroller, Scrubber, ScrubberState, Separator, Switch, TabBar, Text,
+    Tipped as _, Vacancy, Veiled as _,
 };
 
 use crate::chrome::{self, veil};
@@ -1455,7 +1455,7 @@ impl Settings {
             .track_scroll(scroll)
             // A touchpad already moves smoothly. A wheel jumps a whole step, which the glide
             // eases out.
-            .on_scroll_wheel(move |event, window, _| match event.delta.precise() {
+            .on_scroll(move |event, window, _| match event.delta.precise() {
                 true => glide.jump(&wheeled, wheeled.offset()),
                 false => glide.nudge(&wheeled, window),
             })
@@ -1909,6 +1909,7 @@ impl Settings {
                 };
                 let remove = Button::new(SharedString::from(format!("remove-profile-{index}")))
                     .icon("icons/x.svg")
+                    .name(format!("Remove {name}"))
                     .small()
                     .ghost()
                     .tint(cx.theme().muted_foreground)
@@ -2481,7 +2482,7 @@ fn title(label: &str, cx: &App) -> AnyElement {
                 .overflow_hidden()
                 .whitespace_nowrap()
                 .text_ellipsis()
-                .child(eyebrow(label.to_owned(), cx)),
+                .child(Label::new(label.to_owned()).eyebrow()),
         )
         .into_any_element()
 }
@@ -2643,6 +2644,7 @@ fn item(
         .child(
             Button::new(id)
                 .icon("icons/x.svg")
+                .name("Remove")
                 .small()
                 .ghost()
                 .tint(theme.muted_foreground)
@@ -2693,7 +2695,11 @@ fn reading(reading: Reading, cx: &App) -> AnyElement {
         .py_3()
         .hover(|style| style.bg(theme.secondary.opacity(0.45)))
         .tip_label(reading.tip, Perch::Above)
-        .child(eyebrow(reading.label, cx).text_size(theme.text(Text::Tiny)))
+        .child(
+            Label::new(reading.label)
+                .eyebrow()
+                .text_size(theme.text(Text::Tiny)),
+        )
         .child(
             div()
                 .text_size(theme.text(Text::Large))
@@ -2771,7 +2777,7 @@ impl Render for Settings {
             // The padding, the fade and the scrollbar all hang off the header's measured
             // height, so the column sits out the first frame rather than snapping into place.
             .when(!self.header_measured, |this| this.invisible())
-            .child(veiled(div().absolute().inset_0().child(page), hidden))
+            .child(div().absolute().inset_0().child(page).veiled(hidden))
             // The scrim is the page's own colour, so fading it out fades the column in.
             .when(hidden > 0., |this| {
                 this.child(div().absolute().inset_0().bg(backdrop).opacity(hidden))

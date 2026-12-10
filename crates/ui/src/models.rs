@@ -66,11 +66,17 @@ pub(crate) fn listed(library: &Library, also: &[ModelId]) -> Vec<Described> {
     ids.into_iter().map(Described::of).collect()
 }
 
-/// The models the setup offers for a graphics card or the processor, the recommended one first,
-/// then `also`, such as one chosen before. `memory` is the device's, in bytes, or zero when it
-/// is unknown, and a model that may not fit in it says so.
-pub(crate) fn offered(gpu: bool, memory: u64, also: &[ModelId]) -> Vec<Described> {
-    let mut ids: Vec<ModelId> = models::offered(gpu)
+/// The models the setup offers for a graphics card or the processor, the one it recommends for
+/// `language`, the system's, first, then `also`, such as one chosen before. `memory` is the
+/// device's, in bytes, or zero when it is unknown, and a model that may not fit in it says so.
+pub(crate) fn offered(
+    gpu: bool,
+    language: Option<&str>,
+    memory: u64,
+    also: &[ModelId],
+) -> Vec<Described> {
+    let recommended = models::recommended(gpu, language).map(|suggested| suggested.id);
+    let mut ids: Vec<ModelId> = models::offered(gpu, language)
         .filter_map(|suggested| ModelId::parse(suggested.id))
         .collect();
     for id in also {
@@ -81,8 +87,7 @@ pub(crate) fn offered(gpu: bool, memory: u64, also: &[ModelId]) -> Vec<Described
     ids.into_iter()
         .map(|id| {
             let mut described = Described::of(id);
-            described.recommended = models::suggested(&described.id)
-                .is_some_and(|suggested| suggested.offer(gpu) == models::Offer::Recommended);
+            described.recommended = recommended == Some(described.id.key().as_str());
             // The weights take about the file's size, and the model needs some room to work.
             let needed = described.bytes.map_or(0, |bytes| bytes + bytes / 3);
             if memory > 0 && needed > memory {
@@ -257,10 +262,11 @@ pub(crate) fn model_row(
                     this.child(
                         div()
                             .id(SharedString::from(format!("page-tip-{key}")))
-                            .tip_label("Model page", Perch::Pointer)
+                            .tip_label("Model page", Perch::Below)
                             .child(
                                 Button::new(SharedString::from(format!("page-{key}")))
                                     .icon("icons/info.svg")
+                                    .name("Model page")
                                     .small()
                                     .ghost()
                                     .on_click(page),

@@ -1107,7 +1107,7 @@ impl Studio {
                 }))
                 .when(resting == 1., |this| {
                     this.cursor_pointer()
-                        .tip_label(layout.name(), Perch::Pointer)
+                        .tip_label(layout.name(), Perch::Below)
                         .when(!picked, |this| {
                             this.hover(|style| style.bg(theme.secondary_hover))
                         })

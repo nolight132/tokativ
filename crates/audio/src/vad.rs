@@ -24,7 +24,7 @@ impl Silero {
             &path,
             &ModelOptions {
                 backend: Backend::Cpu,
-                device: None,
+                ..ModelOptions::default()
             },
         )
         .map_err(|error| anyhow!("loading the Silero VAD model: {error}"))?;

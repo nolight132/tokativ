@@ -13,6 +13,7 @@ reqwest.workspace = true
 sha2.workspace = true
 regex.workspace = true
 whatlang.workspace = true
+sys-locale.workspace = true
 tokativ-config.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
