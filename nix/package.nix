@@ -33,8 +33,8 @@ let
   sonora = fetchFromGitHub {
     owner = "sonorahq";
     repo = "sonora";
-    rev = "71b58c809d51f62f4a5de521cdc09707df549139";
-    hash = "sha256-8jWpPWevJ0ZNF5fNRYvLwI8eUMkgv7iGuiuUj8VsFOo=";
+    rev = "0cd044d119c06d7bb9c8496ebf44759af0a99f00";
+    hash = "sha256-VoKehSZMS59apQRvQZXnXmV23KMg4sel2YDEHzjqqDo=";
   };
   alsaPlugins = symlinkJoin {
     name = "tokativ-alsa-plugins";

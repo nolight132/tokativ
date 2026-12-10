@@ -6,7 +6,7 @@ Local dictation for Linux, macOS and Windows. Press a key, talk, and the text is
 focused app as you speak.
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-2b2b33?style=flat-square)](COPYING)
-[![Rust](https://img.shields.io/badge/rust-1.98-2b2b33?style=flat-square&logo=rust)](rust-toolchain.toml)
+[![Rust](https://img.shields.io/badge/rust-1.100-2b2b33?style=flat-square&logo=rust)](rust-toolchain.toml)
 [![Wayland](https://img.shields.io/badge/wayland-%E2%99%A1-2b2b33?style=flat-square&logo=wayland)](#install)
 [![Nix](https://img.shields.io/badge/nix-flake-2b2b33?style=flat-square&logo=nixos)](#install)
 [![Platforms](https://img.shields.io/badge/runs%20on-linux%20%7C%20macos%20%7C%20windows-2b2b33?style=flat-square)](#install)
