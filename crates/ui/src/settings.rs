@@ -1909,6 +1909,7 @@ impl Settings {
                 };
                 let remove = Button::new(SharedString::from(format!("remove-profile-{index}")))
                     .icon("icons/x.svg")
+                    .name(format!("Remove {name}"))
                     .small()
                     .ghost()
                     .tint(cx.theme().muted_foreground)
@@ -2643,6 +2644,7 @@ fn item(
         .child(
             Button::new(id)
                 .icon("icons/x.svg")
+                .name("Remove")
                 .small()
                 .ghost()
                 .tint(theme.muted_foreground)

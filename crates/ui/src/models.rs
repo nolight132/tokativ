@@ -261,6 +261,7 @@ pub(crate) fn model_row(
                             .child(
                                 Button::new(SharedString::from(format!("page-{key}")))
                                     .icon("icons/info.svg")
+                                    .name("Model page")
                                     .small()
                                     .ghost()
                                     .on_click(page),
