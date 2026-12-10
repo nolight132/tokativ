@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
 ### Added
 
 - Models built on transcribe.cpp 0.6: GigaAM v4 and GigaAM Multilingual v2 from Sber, and
@@ -231,7 +233,8 @@ focused app as you speak.
 - A tray icon and a `tokativ` command line control the daemon.
 - The Home Manager module runs Tokativ as a user service and can fetch models at build time.
 
-[unreleased]: https://github.com/nolight132/tokativ/compare/v0.7.0...HEAD
+[unreleased]: https://github.com/nolight132/tokativ/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/nolight132/tokativ/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/nolight132/tokativ/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/nolight132/tokativ/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/nolight132/tokativ/compare/v0.4.0...v0.5.0
