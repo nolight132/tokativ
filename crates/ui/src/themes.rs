@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use anyhow::{Context as _, Result};
 use gpui::{App, Global};
 use serde::Deserialize;
-use ui::{Look, Rounding, Theme, ThemeKind, ThemeOverrides};
+use ui::{Look, Rounding, RowSize, Theme, ThemeKind, ThemeOverrides};
 
 /// The only theme file format there is so far.
 const FORMAT_VERSION: u32 = 1;
@@ -169,6 +169,7 @@ fn look_of(kind: ThemeKind) -> Look {
         kind,
         rounding: Rounding::Rounded,
         font: 14.,
+        rows: RowSize::Regular,
         transparent: false,
         transparency: 0.,
         blur: false,

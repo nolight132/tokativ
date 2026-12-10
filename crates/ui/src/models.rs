@@ -257,7 +257,7 @@ pub(crate) fn model_row(
                     this.child(
                         div()
                             .id(SharedString::from(format!("page-tip-{key}")))
-                            .tip_label("Model page", Perch::Pointer)
+                            .tip_label("Model page", Perch::Below)
                             .child(
                                 Button::new(SharedString::from(format!("page-{key}")))
                                     .icon("icons/info.svg")

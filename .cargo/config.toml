@@ -1,0 +1,5 @@
+[env]
+# aws-lc-sys links a system AWS-LC when it finds one, which ties the binary to that library and,
+# with Arch's libcrypto-awslc, fails to link at all. Tokativ ships one self-contained binary, so
+# AWS-LC is always built from source.
+AWS_LC_SYS_USE_SYSTEM = "0"

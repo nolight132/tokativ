@@ -645,7 +645,7 @@ impl Setup {
             .child(
                 div()
                     .pt_2()
-                    .child(ui::eyebrow(format!("{} detected", desktop.name()), cx)),
+                    .child(ui::Label::new(format!("{} detected", desktop.name())).eyebrow()),
             )
             .child(intro(desktop.directions(), cx))
             .when(desktop.own_shortcut(), |this| {
