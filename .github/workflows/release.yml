@@ -111,6 +111,10 @@ jobs:
           if (!$visualStudio) { throw 'Visual Studio not found' }
           Import-Module "$visualStudio\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
           Enter-VsDevShell -VsInstallPath $visualStudio -SkipAutomaticLocation -DevCmdArguments "-arch=$env:MSVC_ARCH -host_arch=$env:MSVC_ARCH"
+          # Visual Studio's STL can require a newer Clang than the LLVM installed beside it, as
+          # Visual Studio 2026 does on windows-2025, so its own Clang goes first.
+          $llvm = Join-Path $visualStudio "VC\Tools\Llvm\$(if ($env:MSVC_ARCH -eq 'arm64') { 'ARM64' } else { 'x64' })\bin"
+          if (Test-Path (Join-Path $llvm 'clang-cl.exe')) { $env:PATH = "$llvm;$env:PATH" }
           foreach ($name in @('PATH', 'INCLUDE', 'LIB', 'LIBPATH', 'VCINSTALLDIR', 'VCToolsInstallDir', 'VSINSTALLDIR', 'WindowsSdkDir', 'WindowsSDKVersion', 'WindowsSdkVerBinPath', 'UniversalCRTSdkDir', 'UCRTVersion', 'VSCMD_ARG_TGT_ARCH', 'VSCMD_ARG_HOST_ARCH')) {
             $value = [Environment]::GetEnvironmentVariable($name)
             if ($value) { "$name=$value" >> $env:GITHUB_ENV }
@@ -136,6 +140,7 @@ jobs:
           # CMAKE_ARGS is also included in rust-cache's environment key.
           "CMAKE_ARGS=-DGGML_NATIVE=OFF -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded" >> $env:GITHUB_ENV
           Get-Command clang-cl, ninja, cmake
+          clang-cl --version
           $fxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" |
             Sort-Object FullName -Descending | Select-Object -First 1
           if (!$fxc) { throw 'Windows SDK fxc.exe not found' }
