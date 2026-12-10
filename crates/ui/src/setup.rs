@@ -112,6 +112,8 @@ pub struct Setup {
     /// The graphics cards and the processor, once they are listed. Listing starts the graphics
     /// driver, so it happens in the background.
     hardware: Option<Vec<Hardware>>,
+    /// The system's language, which can put a model for it ahead of the usual recommendation.
+    language: Option<String>,
     popovers: Popovers,
     devices: Vec<InputDevice>,
     /// Feeds the level meter while the microphone step is shown.
@@ -189,6 +191,7 @@ impl Setup {
             status: host.status,
             step: Step::Device,
             hardware: None,
+            language: tokativ_engine::models::system_language(),
             popovers: Popovers::default(),
             devices: tokativ_audio::input_devices(),
             monitor: None,
@@ -348,8 +351,8 @@ impl Setup {
         let config = self.store.read(cx).config();
         let installed =
             ModelId::parse(&config.model).is_some_and(|id| self.library.read(cx).installed(&id));
-        let model = tokativ_engine::models::offered(processor == Processor::Gpu)
-            .next()
+        let gpu = processor == Processor::Gpu;
+        let model = tokativ_engine::models::recommended(gpu, self.language.as_deref())
             .map(|suggested| suggested.id.to_owned())
             .filter(|_| !installed);
         if config.processor == processor && model.is_none() {
@@ -442,7 +445,8 @@ impl Setup {
             false => processor,
         }
         .map_or(0, |hardware| hardware.memory);
-        let listed = models::offered(gpu, memory, chosen.as_slice());
+        let language = self.language.as_deref();
+        let listed = models::offered(gpu, language, memory, chosen.as_slice());
         self.library.update(cx, |library, cx| {
             library.describe(listed.iter().map(|model| model.id.repo.as_str()), cx)
         });
@@ -451,19 +455,7 @@ impl Setup {
             .flex()
             .flex_col()
             .gap_2()
-            .child(intro(
-                match gpu {
-                    true => {
-                        "These suit the graphics card. Parakeet Ultra fits most people, the \
-                             others are for languages it does not know."
-                    }
-                    false => {
-                        "These suit the processor. Parakeet Ultra fits most people, \
-                              GigaAM is lighter for Russian alone."
-                    }
-                },
-                cx,
-            ))
+            .child(intro(advice(gpu, language), cx))
             .children(listed.into_iter().map(|model| {
                 let id = model.id.clone();
                 let picked = Some(&id) == chosen.as_ref();
@@ -725,6 +717,30 @@ impl Setup {
         self.store.update(cx, |store, cx| {
             store.update(|config| config.setup_done = true, cx)
         });
+    }
+}
+
+/// What the model step says above the models it offers for a graphics card or the processor,
+/// for a system that speaks `language`.
+fn advice(gpu: bool, language: Option<&str>) -> String {
+    let recommended = tokativ_engine::models::recommended(gpu, language);
+    let first = match recommended.filter(|suggested| !suggested.languages.is_empty()) {
+        Some(suggested) => format!(
+            "{} suits the language of this system best, Parakeet Ultra the languages of Europe",
+            suggested.name
+        ),
+        None => "Parakeet Ultra fits most people, GigaAM Multilingual v2 is better for Russian \
+                 with English terms in it"
+            .to_owned(),
+    };
+    match gpu {
+        true => {
+            format!("These suit the graphics card. {first}, and Whisper knows the most languages.")
+        }
+        false => format!(
+            "These suit the processor. {first}, and GigaAM v4 is lighter for Russian and \
+             English alone."
+        ),
     }
 }
 
