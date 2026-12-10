@@ -96,7 +96,7 @@ impl Gguf {
             id.path(),
             &ModelOptions {
                 backend,
-                device: None,
+                ..ModelOptions::default()
             },
         )
         .map_err(|error| anyhow!("loading {}: {error}", id.name()))?;

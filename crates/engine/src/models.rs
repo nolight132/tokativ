@@ -334,7 +334,7 @@ pub fn download(id: &ModelId, progress: &dyn Fn(u64, u64), cancel: &AtomicBool) 
     }
     out.flush()?;
     drop(out);
-    let hash = format!("{:x}", hasher.finalize());
+    let hash = hex(&hasher.finalize());
     if remote
         .sha256
         .as_deref()
@@ -563,6 +563,11 @@ fn quantization(file: &str) -> Option<&str> {
     let quant = stem.rsplit(['-', '.']).next()?;
     let upper = quant.chars().next()?.is_ascii_uppercase();
     (upper && quant.chars().any(|c| c.is_ascii_digit())).then_some(quant)
+}
+
+/// A SHA-256 digest as lowercase hex, the way Hugging Face lists it.
+fn hex(digest: &[u8]) -> String {
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 #[cfg(test)]

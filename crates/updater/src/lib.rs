@@ -214,10 +214,15 @@ fn receive(
     file.sync_all()?;
     ensure!(done == total, "The download was interrupted");
     ensure!(
-        format!("{:x}", hasher.finalize()) == expected,
+        hex(&hasher.finalize()) == expected,
         "The update failed its SHA-256 check"
     );
     Ok(())
+}
+
+/// A SHA-256 digest as lowercase hex, the way the release's checksum file lists it.
+fn hex(digest: &[u8]) -> String {
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 fn checksum(text: &str, name: &str) -> Result<String> {
@@ -348,7 +353,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("payload");
         let payload = b"verified update";
-        let hash = format!("{:x}", Sha256::digest(payload));
+        let hash = hex(&Sha256::digest(payload));
         let mut output = File::create(&path).unwrap();
         receive(
             &payload[..],
